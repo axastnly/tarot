@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ARCANA — Oracle Interface</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cinzel:wght@400;500;600&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0a0806;
+    --parchment: #e8dcc8;
+    --gold: #c9a84c;
+    --gold-dim: #7a5e2a;
+    --gold-faint: rgba(201,168,76,0.12);
+    --charcoal: #1c1612;
+    --border: rgba(201,168,76,0.18);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { font-size: 16px; }
+
+  body {
+    background: var(--ink);
+    color: var(--parchment);
+    font-family: 'IM Fell English', Georgia, serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.3;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.08'/%3E%3C/svg%3E");
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,0,0,0.025) 3px, rgba(0,0,0,0.025) 4px);
+    pointer-events: none;
+    z-index: 9998;
+  }
+
+  header {
+    position: relative;
+    text-align: center;
+    padding: 2.5rem 2rem 1.5rem;
+    border-bottom: 0.5px solid var(--border);
+  }
+
+  .hud-row {
+    position: absolute;
+    top: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'Cinzel', serif;
+    font-size: 8px;
+    letter-spacing: 0.22em;
+    color: var(--gold-dim);
+  }
+  .hud-row.left { left: 2rem; }
+  .hud-row.right { right: 2rem; }
+
+  .hud-tag {
+    border: 0.5px solid var(--gold-dim);
+    padding: 2px 8px;
+    font-size: 7.5px;
+    letter-spacing: 0.2em;
+  }
+
+  .crosshair {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .crosshair::before { content: ''; position: absolute; width: 1px; height: 100%; left: 50%; background: var(--gold-dim); }
+  .crosshair::after  { content: ''; position: absolute; height: 1px; width: 100%; top: 50%; background: var(--gold-dim); }
+
+  .wordmark {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(2.4rem, 7vw, 5.5rem);
+    font-weight: 400;
+    color: var(--parchment);
+    letter-spacing: 0.14em;
+    line-height: 0.9;
+    position: relative;
+    display: inline-block;
+  }
+  .wordmark::before,
+  .wordmark::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 80px;
+    height: 0.5px;
+  }
+  .wordmark::before { right: calc(100% + 2rem); background: linear-gradient(to right, transparent, var(--gold)); }
+  .wordmark::after  { left:  calc(100% + 2rem); background: linear-gradient(to left,  transparent, var(--gold)); }
+
+  .wordmark-sub {
+    display: block;
+    font-family: 'Cinzel', serif;
+    font-size: 8.5px;
+    letter-spacing: 0.38em;
+    color: var(--gold-dim);
+    margin-top: 0.9rem;
+    text-transform: uppercase;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    min-height: calc(100vh - 130px);
+  }
+
+  .left-panel {
+    border-right: 0.5px solid var(--border);
+    padding: 2rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+  }
+
+  .panel-label {
+    font-family: 'Cinzel', serif;
+    font-size: 7.5px;
+    letter-spacing: 0.32em;
+    color: var(--gold-dim);
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .panel-label::after {
+    content: '';
+    flex: 1;
+    height: 0.5px;
+    background: var(--border);
+  }
+
+  textarea {
+    width: 100%;
+    background: var(--gold-faint);
+    border: 0.5px solid var(--border);
+    color: var(--parchment);
+    font-family: 'IM Fell English', Georgia, serif;
+    font-size: 15px;
+    padding: 12px 14px;
+    resize: none;
+    outline: none;
+    line-height: 1.65;
+    transition: border-color 0.2s;
+  }
+  textarea:focus { border-color: rgba(201,168,76,0.45); }
+  textarea::placeholder { color: rgba(201,168,76,0.28); font-style: italic; }
+
+  .spread-list { display: flex; flex-direction: column; gap: 4px; }
+
+  .spread-btn {
+    background: transparent;
+    border: 0.5px solid rgba(201,168,76,0.12);
+    color: rgba(232,220,200,0.45);
+    font-family: 'Cinzel', serif;
+    font-size: 9.5px;
+    letter-spacing: 0.12em;
+    padding: 9px 12px;
+    cursor: pointer;
+    text-align: left;
+    text-transform: uppercase;
+    transition: all 0.15s;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .spread-btn:hover { border-color: rgba(201,168,76,0.35); color: var(--parchment); background: var(--gold-faint); }
+  .spread-btn.active { border-color: var(--gold); color: var(--gold); background: rgba(201,168,76,0.07); }
+  .spread-count { font-size: 7.5px; color: var(--gold-dim); border: 0.5px solid var(--gold-dim); padding: 1px 5px; }
+
+  .custom-row { display: none; align-items: center; gap: 10px; padding-top: 4px; }
+  .custom-row.show { display: flex; }
+  .custom-row label { font-family: 'Cinzel', serif; font-size: 8px; letter-spacing: 0.18em; color: var(--gold-dim); text-transform: uppercase; }
+  .custom-row input[type="number"] {
+    width: 60px;
+    background: var(--gold-faint);
+    border: 0.5px solid var(--border);
+    color: var(--parchment);
+    font-family: 'Cinzel', serif;
+    font-size: 14px;
+    padding: 5px 10px;
+    outline: none;
+    text-align: center;
+  }
+
+  .invoke-btn {
+    width: 100%;
+    padding: 14px;
+    background: transparent;
+    border: 0.5px solid var(--gold);
+    color: var(--gold);
+    font-family: 'Cinzel', serif;
+    font-size: 9.5px;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: color 0.25s;
+    margin-top: auto;
+  }
+  .invoke-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--gold);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.25s ease;
+  }
+  .invoke-btn:hover::before { transform: scaleX(1); }
+  .invoke-btn:hover { color: var(--ink); }
+  .invoke-btn span { position: relative; z-index: 1; }
+  .invoke-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .invoke-btn:disabled::before { display: none; }
+
+  .right-panel {
+    padding: 2rem 2.5rem;
+    position: relative;
+  }
+
+  .bracket { position: absolute; width: 20px; height: 20px; }
+  .bracket svg { width: 100%; height: 100%; }
+  .bracket.tl { top: 1rem; left: 1rem; }
+  .bracket.tr { top: 1rem; right: 1rem; transform: scaleX(-1); }
+  .bracket.bl { bottom: 1rem; left: 1rem; transform: scaleY(-1); }
+  .bracket.br { bottom: 1rem; right: 1rem; transform: scale(-1,-1); }
+
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 16px;
+    margin-top: 1.5rem;
+    margin-bottom: 2rem;
+  }
+
+  .card-slot { display: flex; flex-direction: column; gap: 4px; }
+  .card-slot-num { font-family: 'Cinzel', serif; font-size: 7.5px; letter-spacing: 0.25em; color: var(--gold-dim); text-transform: uppercase; }
+  .card-slot-pos { font-family: 'IM Fell English', Georgia, serif; font-size: 12px; color: rgba(232,220,200,0.38); font-style: italic; line-height: 1.3; margin-bottom: 5px; }
+
+  .card-select-wrap { position: relative; }
+
+  .card-search-input {
+    width: 100%;
+    background: var(--gold-faint);
+    border: 0.5px solid var(--border);
+    color: var(--parchment);
+    font-family: 'IM Fell English', Georgia, serif;
+    font-size: 13px;
+    padding: 8px 28px 8px 10px;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .card-search-input:focus { border-color: rgba(201,168,76,0.45); cursor: text; }
+  .card-search-input::placeholder { color: rgba(201,168,76,0.28); font-style: italic; }
+
+  .rev-toggle {
+    position: absolute;
+    right: 7px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: rgba(201,168,76,0.2);
+    font-size: 13px;
+    cursor: pointer;
+    line-height: 1;
+    transition: all 0.2s;
+    padding: 2px 3px;
+  }
+  .rev-toggle.on { color: var(--gold); transform: translateY(-50%) rotate(180deg); }
+
+  .dropdown-list {
+    position: absolute;
+    top: calc(100% + 2px);
+    left: 0; right: 0;
+    background: #141008;
+    border: 0.5px solid rgba(201,168,76,0.35);
+    max-height: 220px;
+    overflow-y: auto;
+    z-index: 100;
+    display: none;
+    scrollbar-width: thin;
+    scrollbar-color: var(--gold-dim) transparent;
+  }
+  .dropdown-list.open { display: block; }
+
+  .dropdown-group-label {
+    font-family: 'Cinzel', serif;
+    font-size: 7px;
+    letter-spacing: 0.25em;
+    color: var(--gold-dim);
+    text-transform: uppercase;
+    padding: 8px 10px 4px;
+    border-top: 0.5px solid rgba(201,168,76,0.1);
+    background: rgba(201,168,76,0.04);
+    position: sticky;
+    top: 0;
+  }
+  .dropdown-group-label:first-child { border-top: none; }
+
+  .dropdown-item {
+    padding: 7px 10px;
+    font-family: 'IM Fell English', Georgia, serif;
+    font-size: 13px;
+    color: rgba(232,220,200,0.65);
+    cursor: pointer;
+    transition: all 0.1s;
+  }
+  .dropdown-item:hover, .dropdown-item.highlighted { background: rgba(201,168,76,0.1); color: var(--parchment); }
+  .dropdown-item.selected { color: var(--gold); }
+
+  .card-rev-indicator {
+    font-family: 'Cinzel', serif;
+    font-size: 7.5px;
+    letter-spacing: 0.15em;
+    color: transparent;
+    text-transform: uppercase;
+    text-align: right;
+    transition: color 0.2s;
+  }
+  .card-rev-indicator.show { color: var(--gold-dim); }
+
+  .reading-area {
+    display: none;
+    border-top: 0.5px solid var(--border);
+    padding-top: 2rem;
+    margin-top: 1rem;
+  }
+  .reading-area.show { display: block; }
+
+  .reading-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 1.5rem;
+  }
+  .reading-header-label {
+    font-family: 'Cinzel', serif;
+    font-size: 8px;
+    letter-spacing: 0.3em;
+    color: var(--gold-dim);
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .reading-header-line { flex: 1; height: 0.5px; background: var(--border); }
+
+  .reading-loading {
+    font-family: 'IM Fell English', Georgia, serif;
+    font-size: 19px;
+    font-style: italic;
+    color: rgba(232,220,200,0.35);
+    text-align: center;
+    padding: 3rem 0;
+    letter-spacing: 0.06em;
+    animation: breathe 2.2s ease-in-out infinite;
+  }
+  @keyframes breathe { 0%,100%{opacity:.3} 50%{opacity:.85} }
+
+  .reading-body {
+    font-family: 'IM Fell English', Georgia, serif;
+    font-size: 17.5px;
+    line-height: 1.95;
+    color: var(--parchment);
+    display: none;
+    max-width: 68ch;
+  }
+
+  .error-msg {
+    font-family: 'Cinzel', serif;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    color: #8b3a2a;
+    text-align: center;
+    padding: 2rem 0;
+    display: none;
+    line-height: 1.8;
+  }
+
+  .reset-btn {
+    display: none;
+    margin-top: 2rem;
+    background: none;
+    border: none;
+    border-bottom: 0.5px solid var(--gold-dim);
+    color: var(--gold-dim);
+    font-family: 'Cinzel', serif;
+    font-size: 8px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    cursor: pointer;
+    padding-bottom: 1px;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  .reset-btn:hover { color: var(--gold); border-color: var(--gold); }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--gold-dim); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hud-row left">
+    <div class="hud-tag">ARCANA v78</div>
+    <span class="crosshair"></span>
+    <span>ORACLE INTERFACE</span>
+  </div>
+  <div class="hud-row right">
+    <span>MAJOR · MINOR</span>
+    <span class="crosshair"></span>
+    <div class="hud-tag">FFX 2025</div>
+  </div>
+  <h1 class="wordmark">
+    ARCANA
+    <span class="wordmark-sub">The Oracle &nbsp;·&nbsp; 78 Cards &nbsp;·&nbsp; Divination Engine</span>
+  </h1>
+</header>
+
+<div class="layout">
+
+  <aside class="left-panel">
+    <div>
+      <p class="panel-label">I. Your Question</p>
+      <textarea id="question" rows="4" placeholder="What is it you seek to understand…"></textarea>
+    </div>
+
+    <div>
+      <p class="panel-label">II. Spread</p>
+      <div class="spread-list" id="spread-list">
+        <button class="spread-btn active" data-spread="single">Single Card <span class="spread-count">01</span></button>
+        <button class="spread-btn" data-spread="three">Past · Present · Future <span class="spread-count">03</span></button>
+        <button class="spread-btn" data-spread="celtic">Celtic Cross <span class="spread-count">10</span></button>
+        <button class="spread-btn" data-spread="custom">Custom <span class="spread-count">?</span></button>
+      </div>
+      <div class="custom-row" id="custom-row">
+        <label>Cards</label>
+        <input type="number" id="custom-count" min="1" max="10" value="4" />
+      </div>
+    </div>
+
+    <button class="invoke-btn" id="invoke-btn" style="margin-top:auto;"><span>Invoke the Reading</span></button>
+  </aside>
+
+  <main class="right-panel">
+    <div class="bracket tl"><svg viewBox="0 0 20 20" fill="none"><path d="M1 20V1H20" stroke="rgba(201,168,76,0.25)" stroke-width="0.5"/></svg></div>
+    <div class="bracket tr"><svg viewBox="0 0 20 20" fill="none"><path d="M1 20V1H20" stroke="rgba(201,168,76,0.25)" stroke-width="0.5"/></svg></div>
+    <div class="bracket bl"><svg viewBox="0 0 20 20" fill="none"><path d="M1 20V1H20" stroke="rgba(201,168,76,0.25)" stroke-width="0.5"/></svg></div>
+    <div class="bracket br"><svg viewBox="0 0 20 20" fill="none"><path d="M1 20V1H20" stroke="rgba(201,168,76,0.25)" stroke-width="0.5"/></svg></div>
+
+    <p class="panel-label">III. The Cards</p>
+    <p style="font-family:'IM Fell English',Georgia,serif;font-style:italic;font-size:13px;color:rgba(201,168,76,0.3);margin-bottom:0.25rem;">Search or scroll to find each card as it falls. Tap ↑ to mark reversed.</p>
+
+    <div class="cards-grid" id="cards-grid"></div>
+
+    <div class="reading-area" id="reading-area">
+      <div class="reading-header">
+        <span class="reading-header-label">IV. The Reading</span>
+        <div class="reading-header-line"></div>
+        <span class="crosshair"></span>
+      </div>
+      <div class="reading-loading" id="reading-loading">The veil parts…</div>
+      <div class="reading-body" id="reading-body"></div>
+      <div class="error-msg" id="error-msg"></div>
+      <button class="reset-btn" id="reset-btn">Begin a new reading</button>
+    </div>
+  </main>
+</div>
+
+<script>
+const DECK = {
+  'Major Arcana': [
+    'The Fool','The Magician','The High Priestess','The Empress','The Emperor',
+    'The Hierophant','The Lovers','The Chariot','Strength','The Hermit',
+    'Wheel of Fortune','Justice','The Hanged Man','Death','Temperance',
+    'The Devil','The Tower','The Star','The Moon','The Sun',
+    'Judgement','The World'
+  ],
+  'Cups': [
+    'Ace of Cups','Two of Cups','Three of Cups','Four of Cups','Five of Cups',
+    'Six of Cups','Seven of Cups','Eight of Cups','Nine of Cups','Ten of Cups',
+    'Page of Cups','Knight of Cups','Queen of Cups','King of Cups'
+  ],
+  'Wands': [
+    'Ace of Wands','Two of Wands','Three of Wands','Four of Wands','Five of Wands',
+    'Six of Wands','Seven of Wands','Eight of Wands','Nine of Wands','Ten of Wands',
+    'Page of Wands','Knight of Wands','Queen of Wands','King of Wands'
+  ],
+  'Swords': [
+    'Ace of Swords','Two of Swords','Three of Swords','Four of Swords','Five of Swords',
+    'Six of Swords','Seven of Swords','Eight of Swords','Nine of Swords','Ten of Swords',
+    'Page of Swords','Knight of Swords','Queen of Swords','King of Swords'
+  ],
+  'Pentacles': [
+    'Ace of Pentacles','Two of Pentacles','Three of Pentacles','Four of Pentacles','Five of Pentacles',
+    'Six of Pentacles','Seven of Pentacles','Eight of Pentacles','Nine of Pentacles','Ten of Pentacles',
+    'Page of Pentacles','Knight of Pentacles','Queen of Pentacles','King of Pentacles'
+  ]
+};
+
+const ALL_CARDS = Object.entries(DECK).flatMap(([suit, cards]) => cards.map(name => ({ suit, name })));
+
+const SPREADS = {
+  single: [{ label: 'I', pos: 'The heart of the matter' }],
+  three: [
+    { label: 'I',   pos: 'What has passed'  },
+    { label: 'II',  pos: 'What is present'  },
+    { label: 'III', pos: 'What approaches'  }
+  ],
+  celtic: [
+    { label: 'I',    pos: 'The situation'        },
+    { label: 'II',   pos: 'The crossing force'   },
+    { label: 'III',  pos: 'Root — foundation'    },
+    { label: 'IV',   pos: 'What recedes'         },
+    { label: 'V',    pos: 'The crown — potential'},
+    { label: 'VI',   pos: 'What approaches'      },
+    { label: 'VII',  pos: 'The self'             },
+    { label: 'VIII', pos: 'External forces'      },
+    { label: 'IX',   pos: 'Hopes and fears'      },
+    { label: 'X',    pos: 'The outcome'          }
+  ]
+};
+
+const ROMANS = ['I','II','III','IV','V','VI','VII','VIII','IX','X'];
+
+let currentSpread = 'single';
+let reversedMap = {};
+let selectedCards = {};
+let activeDropdown = null;
+
+function getSlots() {
+  if (currentSpread === 'custom') {
+    const n = Math.min(10, Math.max(1, parseInt(document.getElementById('custom-count').value) || 4));
+    return Array.from({ length: n }, (_, i) => ({ label: ROMANS[i], pos: `Position ${i+1}` }));
+  }
+  return SPREADS[currentSpread];
+}
+
+function filterCards(query) {
+  const q = query.toLowerCase().trim();
+  if (!q) return ALL_CARDS;
+  return ALL_CARDS.filter(c => c.name.toLowerCase().includes(q) || c.suit.toLowerCase().includes(q));
+}
+
+function buildDropdown(idx, query) {
+  const list = document.getElementById(`dd-${idx}`);
+  list.innerHTML = '';
+  const results = filterCards(query);
+  if (!results.length) {
+    list.innerHTML = '<div style="padding:10px;font-style:italic;font-size:12px;color:rgba(201,168,76,0.3);text-align:center;">No cards found</div>';
+    return;
+  }
+  const groups = {};
+  results.forEach(c => { if (!groups[c.suit]) groups[c.suit] = []; groups[c.suit].push(c); });
+  Object.entries(groups).forEach(([suit, cards]) => {
+    const gl = document.createElement('div');
+    gl.className = 'dropdown-group-label';
+    gl.textContent = suit;
+    list.appendChild(gl);
+    cards.forEach(card => {
+      const item = document.createElement('div');
+      item.className = 'dropdown-item';
+      if (selectedCards[idx] === card.name) item.classList.add('selected');
+      item.textContent = card.name;
+      item.addEventListener('mousedown', e => { e.preventDefault(); selectCard(idx, card.name); });
+      list.appendChild(item);
+    });
+  });
+}
+
+function selectCard(idx, name) {
+  selectedCards[idx] = name;
+  document.getElementById(`cs-${idx}`).value = name;
+  closeDropdown(idx);
+}
+
+function openDropdown(idx) {
+  if (activeDropdown !== null && activeDropdown !== idx) closeDropdown(activeDropdown);
+  activeDropdown = idx;
+  buildDropdown(idx, document.getElementById(`cs-${idx}`).value);
+  document.getElementById(`dd-${idx}`).classList.add('open');
+}
+
+function closeDropdown(idx) {
+  document.getElementById(`dd-${idx}`)?.classList.remove('open');
+  if (activeDropdown === idx) activeDropdown = null;
+}
+
+function renderGrid() {
+  reversedMap = {};
+  selectedCards = {};
+  if (activeDropdown !== null) closeDropdown(activeDropdown);
+  const grid = document.getElementById('cards-grid');
+  grid.innerHTML = '';
+
+  getSlots().forEach((slot, i) => {
+    reversedMap[i] = false;
+    const div = document.createElement('div');
+    div.className = 'card-slot';
+    div.innerHTML = `
+      <div class="card-slot-num">Card ${slot.label}</div>
+      <div class="card-slot-pos">${slot.pos}</div>
+      <div class="card-select-wrap">
+        <input type="text" class="card-search-input" id="cs-${i}" placeholder="Search cards…" autocomplete="off" spellcheck="false" />
+        <button class="rev-toggle" id="rt-${i}" data-i="${i}" title="Mark reversed">↑</button>
+        <div class="dropdown-list" id="dd-${i}"></div>
+      </div>
+      <div class="card-rev-indicator" id="ri-${i}">reversed</div>
+    `;
+    grid.appendChild(div);
+
+    div.querySelector(`#cs-${i}`).addEventListener('focus', () => openDropdown(i));
+    div.querySelector(`#cs-${i}`).addEventListener('input', () => { delete selectedCards[i]; buildDropdown(i, document.getElementById(`cs-${i}`).value); });
+    div.querySelector(`#cs-${i}`).addEventListener('keydown', e => { if (e.key === 'Escape') closeDropdown(i); });
+    div.querySelector(`#rt-${i}`).addEventListener('click', e => {
+      e.stopPropagation();
+      reversedMap[i] = !reversedMap[i];
+      document.getElementById(`rt-${i}`).classList.toggle('on', reversedMap[i]);
+      document.getElementById(`ri-${i}`).classList.toggle('show', reversedMap[i]);
+    });
+  });
+
+  document.addEventListener('click', e => {
+    if (activeDropdown !== null) {
+      const wrap = document.getElementById(`cs-${activeDropdown}`)?.closest('.card-select-wrap');
+      if (wrap && !wrap.contains(e.target)) closeDropdown(activeDropdown);
+    }
+  }, { capture: true });
+}
+
+document.querySelectorAll('.spread-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.spread-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentSpread = btn.dataset.spread;
+    document.getElementById('custom-row').classList.toggle('show', currentSpread === 'custom');
+    renderGrid();
+    document.getElementById('reading-area').classList.remove('show');
+  });
+});
+
+document.getElementById('custom-count').addEventListener('change', function() {
+  this.value = Math.min(10, Math.max(1, parseInt(this.value) || 4));
+  renderGrid();
+});
+
+document.getElementById('invoke-btn').addEventListener('click', async () => {
+  const question = document.getElementById('question').value.trim();
+  if (!question) { alert('Please enter your question.'); return; }
+
+  const slots = getSlots();
+  const cards = slots.map((slot, i) => ({
+    position: slot.pos,
+    name: selectedCards[i] || document.getElementById(`cs-${i}`)?.value?.trim() || '(unnamed)',
+    reversed: reversedMap[i]
+  }));
+
+  const btn = document.getElementById('invoke-btn');
+  btn.disabled = true;
+
+  const area = document.getElementById('reading-area');
+  const loading = document.getElementById('reading-loading');
+  const body = document.getElementById('reading-body');
+  const errMsg = document.getElementById('error-msg');
+  const resetBtn = document.getElementById('reset-btn');
+
+  area.classList.add('show');
+  loading.style.display = 'block';
+  body.style.display = 'none';
+  body.textContent = '';
+  errMsg.style.display = 'none';
+  resetBtn.style.display = 'none';
+
+  area.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  try {
+    const res = await fetch('/api/read', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question, cards })
+    });
+
+    const data = await res.json();
+
+    if (data.error) throw new Error(data.error);
+
+    loading.style.display = 'none';
+    body.style.display = 'block';
+    resetBtn.style.display = 'inline-block';
+
+    let i = 0;
+    const text = data.reading;
+    function stream() {
+      if (i < text.length) { body.textContent += text[i++]; setTimeout(stream, 10); }
+    }
+    stream();
+
+  } catch (err) {
+    loading.style.display = 'none';
+    errMsg.style.display = 'block';
+    errMsg.textContent = `The reading was interrupted — ${err.message}`;
+    resetBtn.style.display = 'inline-block';
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+document.getElementById('reset-btn').addEventListener('click', () => {
+  document.getElementById('question').value = '';
+  renderGrid();
+  document.getElementById('reading-area').classList.remove('show');
+});
+
+renderGrid();
+</script>
+
+</body>
+</html>
